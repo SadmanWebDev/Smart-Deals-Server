@@ -23,6 +23,7 @@ async function run() {
     await client.connect();
     const db = client.db("smart_deals_db");
     const productCollection = db.collection("products");
+    const bidCollection = db.collection("bids");
     const userCollection = db.collection("users");
 
     //post user------------------------------------------------
@@ -50,6 +51,13 @@ async function run() {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await productCollection.findOne(query);
+      res.send(result);
+    });
+
+    //get latest products
+    app.get("/latest-products", async (req, res) => {
+      const cursor = productCollection.find().sort({ created_at: -1 }).limit(6);
+      const result = await cursor.toArray();
       res.send(result);
     });
 
@@ -98,6 +106,28 @@ async function run() {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await productCollection.deleteOne(query);
+      res.send(result);
+    });
+
+    //bid products----------------------------------------------
+    app.get("/bids", async (req, res) => {
+      const result = await bidCollection.find().toArray();
+      res.send(result);
+    });
+
+    // bid post
+    app.post("/bids", async (req, res) => {
+      const newBid = req.body;
+      const result = await bidCollection.insertOne(newBid);
+      res.send(result);
+    });
+
+    // Product bid get
+    app.get("/product/bids/:productId", async (req, res) => {
+      const productId = req.params.productId;
+      const query = { product: productId };
+      const cursor = bidCollection.find(query).sort({ bid_price: -1 });
+      const result = await cursor.toArray();
       res.send(result);
     });
 
